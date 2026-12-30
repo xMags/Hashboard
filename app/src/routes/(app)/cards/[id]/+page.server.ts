@@ -12,7 +12,7 @@ import { listDocs } from '$lib/server/services/docs';
 import { enrichFeed } from '$lib/server/services/feed';
 import { listLabels } from '$lib/server/services/labels';
 import { listCardDocs } from '$lib/server/services/links';
-import { listPrincipals, listPrincipalsById } from '$lib/server/services/principals';
+import { listPrincipals } from '$lib/server/services/principals';
 import { listCardAttachments } from '$lib/server/services/attachments';
 import {
 	attachmentView,
@@ -79,20 +79,16 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	const attachments = listCardAttachments(db, actor, card.id).map(attachmentView);
 	const feed = enrichFeed(db, actor, feedRows.slice(0, feedLimit)).map(feedItemView);
 
-	// Anonymous payloads resolve only the principals the page actually renders;
-	// the full instance directory is signed-in material, not internet material.
-	const principals = viewer
-		? principalDirectory(listPrincipals(db))
-		: principalDirectory(
-				listPrincipalsById(db, [
-					card.createdBy,
-					doc.updatedBy,
-					...cardView.assigneeIds,
-					...comments.map((c) => c.authorId),
-					...attachments.map((a) => a.createdBy),
-					...feed.map((f) => f.actorId)
-				])
-			);
+	const principals = principalDirectory(
+		listPrincipals(db, actor, [
+			card.createdBy,
+			doc.updatedBy,
+			...cardView.assigneeIds,
+			...comments.map((c) => c.authorId),
+			...attachments.map((a) => a.createdBy),
+			...feed.map((f) => f.actorId)
+		])
+	);
 	const labels = Object.fromEntries(
 		listLabels(db, actor, cardView.labelIds).map((l) => [l.id, labelView(l)])
 	);

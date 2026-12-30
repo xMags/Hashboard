@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GUEST_PRINCIPAL_ID } from '../../constants';
 import { principals } from '../db/schema';
 import { testDb } from '../db/testing';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import type { Actor } from './access';
 import { assignCard, createCard, listAssignees } from './cards';
 import { recentFeed } from './feed';
 import { registerLocal } from './local-auth';
@@ -168,7 +170,7 @@ describe('ensureHumanFromExternal', () => {
 		expect(again.id).toBe(first.id);
 		expect(again.displayName).toBe('Dev Renamed');
 		expect(again.role).toBe('super');
-		expect(listPrincipals(db).filter((p) => p.externalUserId === 'ext-1')).toHaveLength(1);
+		expect(listPrincipals(db, again).filter((p) => p.externalUserId === 'ext-1')).toHaveLength(1);
 	});
 
 	it('falls back to the account id for a blank name and refuses a blank id', () => {
@@ -186,6 +188,38 @@ describe('ensureHumanFromExternal', () => {
 		const viaOidc = ensureHumanFromOidc(db, { subject: 'ext-1', email: '', displayName: 'O' });
 		const viaExternal = ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'M' });
 		expect(viaExternal.id).not.toBe(viaOidc.id);
+	});
+});
+
+describe('the directory', () => {
+	function withStranger() {
+		const db = testDb();
+		const alice = ensureHumanFromOidc(db, { subject: 'a', email: 'a@x', displayName: 'Alice' });
+		const bob = ensureHumanFromOidc(db, { subject: 'b', email: 'b@x', displayName: 'Bob' });
+		const agent = createAgent(db, alice, { displayName: 'helper' });
+		const idsFor = (actor: Actor, referencedIds?: string[]) =>
+			listPrincipals(db, actor, referencedIds).map((p) => p.id);
+		return { db, alice, bob, agent, idsFor };
+	}
+
+	it('shows every person, but agents only to their own household', () => {
+		const { alice, bob, agent, idsFor } = withStranger();
+		expect(idsFor(alice)).toEqual(expect.arrayContaining([alice.id, bob.id, agent.id]));
+		expect(idsFor(agent)).toContain(agent.id);
+		expect(idsFor(bob)).toEqual(expect.arrayContaining([alice.id, bob.id]));
+		expect(idsFor(bob)).not.toContain(agent.id);
+	});
+
+	it('names an agent from elsewhere when what is shown refers to it', () => {
+		const { bob, agent, idsFor } = withStranger();
+		expect(idsFor(bob, [agent.id])).toContain(agent.id);
+	});
+
+	it('gives an anonymous visitor only the names referred to', () => {
+		const { db, alice, idsFor } = withStranger();
+		const guest = getPrincipal(db, GUEST_PRINCIPAL_ID);
+		expect(idsFor(guest)).toEqual([]);
+		expect(idsFor(guest, [alice.id])).toEqual([alice.id]);
 	});
 });
 
@@ -250,7 +284,7 @@ describe('agent deactivation', () => {
 		disableAgent(db, local, agent.id);
 		// Still listed (comments and activity it authored have to render a name),
 		// and the flag is what assignee pickers filter on.
-		expect(listPrincipals(db).map((p) => p.id)).toContain(agent.id);
+		expect(listPrincipals(db, local).map((p) => p.id)).toContain(agent.id);
 		expect(principalView(getPrincipal(db, agent.id)).disabled).toBe(true);
 	});
 

@@ -28,6 +28,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	// in v1. The +1 row answers "is there more" without a count query.
 	const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || PAGE, PAGE), MAX);
 	const rows = boardFeed(db, board.id, limit + 1);
+	const feed = enrichFeed(db, actor, rows.slice(0, limit)).map(feedItemView);
 
 	return {
 		crumbs: [
@@ -36,9 +37,15 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 			{ label: 'Activity' }
 		] satisfies Crumb[],
 		board: { id: board.id, name: board.name },
-		feed: enrichFeed(db, actor, rows.slice(0, limit)).map(feedItemView),
+		feed,
 		hasMore: rows.length > limit,
 		limit,
-		principals: principalDirectory(listPrincipals(db))
+		principals: principalDirectory(
+			listPrincipals(
+				db,
+				actor,
+				feed.map((item) => item.actorId)
+			)
+		)
 	};
 };

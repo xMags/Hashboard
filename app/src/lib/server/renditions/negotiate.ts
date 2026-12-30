@@ -9,7 +9,7 @@ import { listCardComments } from '../services/comments';
 import { getDoc } from '../services/docs';
 import { listLabels } from '../services/labels';
 import { listCardDocs, listDocCards } from '../services/links';
-import { getPrincipal, listPrincipals } from '../services/principals';
+import { getPrincipal } from '../services/principals';
 import { renderBoardMarkdown, renderCardMarkdown, renderDocMarkdown } from './markdown';
 
 export type RenditionKind = 'markdown' | 'json';
@@ -96,10 +96,9 @@ export function renderRendition(
 		}
 		const labels = listLabels(db, actor, labelIds).filter((l) => labelIds.includes(l.id));
 		const assignees = assigneeIds.map((id) => getPrincipal(db, id));
-		const principals = listPrincipals(db);
 		const comments = listCardComments(db, actor, card.id).map((comment) => ({
 			comment,
-			author: principals.find((p) => p.id === comment.authorId)
+			author: getPrincipal(db, comment.authorId)
 		}));
 		return markdownResponse(
 			renderCardMarkdown({ card, doc, labels, assignees, linkedDocs, attachments, comments })

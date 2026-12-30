@@ -8,6 +8,5 @@ import { principalView } from '$lib/server/views';
 // Rows go through principalView: the raw principal carries email/oidcSubject,
 // which is admin-endpoint material, not directory material.
 export const GET = api((event) => {
-	actorOf(event);
-	return listPrincipals(db).map(principalView);
+	return listPrincipals(db, actorOf(event)).map(principalView);
 });

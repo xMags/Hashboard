@@ -157,7 +157,7 @@ export const operations: Operation[] = [
 		path: '/api/v1/principals',
 		tag: 'identity',
 		summary: 'List people and agents',
-		note: 'The workspace directory: every human and agent.',
+		note: "Everyone with an account, and your own household's agents.",
 		response: { array: 'PrincipalSummary' }
 	},
 	{

@@ -30,6 +30,12 @@ export const load: PageServerLoad = ({ locals }) => {
 			updatedBy: doc.updatedBy,
 			updatedAt: doc.updatedAt.toISOString()
 		})),
-		principals: principalDirectory(listPrincipals(db))
+		principals: principalDirectory(
+			listPrincipals(
+				db,
+				actor,
+				docs.map((doc) => doc.updatedBy)
+			)
+		)
 	};
 };

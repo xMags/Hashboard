@@ -54,7 +54,12 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		ACTIVITY_BLOCKS_MAX
 	);
 	const activity = homeActivity(db, actor, { boards, count: blockCount });
-	const usedLabelIds = [...inbox, ...myWork].flatMap((card) => card.labelIds);
+	const shownCards = [...inbox, ...myWork];
+	const usedLabelIds = shownCards.flatMap((card) => card.labelIds);
+	const shownPrincipalIds = [
+		...shownCards.flatMap((card) => card.assigneeIds),
+		...activity.blocks.map((block) => block.actorId)
+	];
 
 	return {
 		crumbs: [{ label: 'Home' }] satisfies Crumb[],
@@ -77,6 +82,6 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		labels: Object.fromEntries(
 			listLabels(db, actor, usedLabelIds).map((l) => [l.id, labelView(l)])
 		),
-		principals: principalDirectory(listPrincipals(db))
+		principals: principalDirectory(listPrincipals(db, actor, shownPrincipalIds))
 	};
 };

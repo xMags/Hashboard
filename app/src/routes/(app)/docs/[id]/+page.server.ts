@@ -11,7 +11,7 @@ import { getDoc, listRevisions } from '$lib/server/services/docs';
 import { enrichFeed } from '$lib/server/services/feed';
 import { listDocCards } from '$lib/server/services/links';
 import { listDocAttachments } from '$lib/server/services/attachments';
-import { listPrincipals, listPrincipalsById } from '$lib/server/services/principals';
+import { listPrincipals } from '$lib/server/services/principals';
 import {
 	attachmentView,
 	commentView,
@@ -62,19 +62,16 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	const attachments = listDocAttachments(db, actor, doc.id).map(attachmentView);
 	const feed = enrichFeed(db, actor, feedRows.slice(0, feedLimit)).map(feedItemView);
 
-	// Anonymous payloads resolve only the principals the page renders.
-	const principals = viewer
-		? principalDirectory(listPrincipals(db))
-		: principalDirectory(
-				listPrincipalsById(db, [
-					doc.createdBy,
-					doc.updatedBy,
-					...revisions.map((r) => r.authorId),
-					...comments.map((c) => c.authorId),
-					...attachments.map((a) => a.createdBy),
-					...feed.map((f) => f.actorId)
-				])
-			);
+	const principals = principalDirectory(
+		listPrincipals(db, actor, [
+			doc.createdBy,
+			doc.updatedBy,
+			...revisions.map((r) => r.authorId),
+			...comments.map((c) => c.authorId),
+			...attachments.map((a) => a.createdBy),
+			...feed.map((f) => f.actorId)
+		])
+	);
 
 	return {
 		crumbs: [

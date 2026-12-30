@@ -8,7 +8,7 @@ import { getBoard } from '$lib/server/services/boards';
 import { listBoardCards } from '$lib/server/services/cards';
 import { listColumns } from '$lib/server/services/columns';
 import { listLabels } from '$lib/server/services/labels';
-import { listPrincipals, listPrincipalsById } from '$lib/server/services/principals';
+import { listPrincipals } from '$lib/server/services/principals';
 import { boardView, columnView, labelView, principalDirectory } from '$lib/server/views';
 import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
@@ -41,13 +41,12 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	const views = cardViews(db, actor, cards);
 	for (const card of views) for (const id of card.assigneeIds) memberIds.add(id);
 
-	// Anonymous payloads carry only what the board renders: assignees and card
-	// creators for the avatar chips, the labels its cards actually use.
-	const principals = viewer
-		? principalDirectory(listPrincipals(db))
-		: principalDirectory(
-				listPrincipalsById(db, [board.createdBy, ...memberIds, ...views.map((c) => c.createdBy)])
-			);
+	// Whoever and whatever the board shows: assignees and card creators for the
+	// avatar chips, the labels on its cards. A signed-in viewer also gets the
+	// people and labels they can pick from.
+	const principals = principalDirectory(
+		listPrincipals(db, actor, [board.createdBy, ...memberIds, ...views.map((c) => c.createdBy)])
+	);
 	const usedLabelIds = views.flatMap((c) => c.labelIds);
 	const labels = Object.fromEntries(
 		listLabels(db, actor, usedLabelIds).map((l) => [l.id, labelView(l)])

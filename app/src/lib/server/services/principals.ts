@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, ne } from 'drizzle-orm';
+import { and, count, eq, inArray, ne, or } from 'drizzle-orm';
 import { GUEST_PRINCIPAL_ID } from '../../constants';
 import type { Db } from '../db/client';
 import { cardAssignees, cards, localCredentials, principals } from '../db/schema';
@@ -335,20 +335,22 @@ export function getPrincipal(db: Db, id: string): Actor {
 	return row;
 }
 
-/** The instance is a trusted workspace: the directory is visible to everyone signed in. */
-export function listPrincipals(db: Db): Actor[] {
-	return db.select().from(principals).all();
-}
-
 /**
- * Just the named principals, for anonymous page payloads, which must resolve
- * the names actually referenced (authors, assignees, feed actors) without
- * shipping the instance's whole user directory to the internet.
+ * The people and agents an actor may know about: everyone with an account, so
+ * that a card can be shared with them, and the agents of its own household.
+ *
+ * `referencedIds` adds the ones named on something the caller has already
+ * checked the actor may read (authors, assignees, feed actors), so a shared
+ * board can say which agent did what. For an anonymous visitor they are the
+ * whole answer: the directory is not internet material.
  */
-export function listPrincipalsById(db: Db, ids: string[]): Actor[] {
-	const unique = [...new Set(ids)];
-	if (!unique.length) return [];
-	return db.select().from(principals).where(inArray(principals.id, unique)).all();
+export function listPrincipals(db: Db, actor: Actor, referencedIds: string[] = []): Actor[] {
+	const referenced = inArray(principals.id, [...new Set(referencedIds)]);
+	const known =
+		actor.id === GUEST_PRINCIPAL_ID
+			? referenced
+			: or(eq(principals.kind, 'human'), inArray(principals.id, household(db, actor)), referenced);
+	return db.select().from(principals).where(known).all();
 }
 
 /**

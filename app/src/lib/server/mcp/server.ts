@@ -730,11 +730,11 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'list_principals',
 		{
 			description:
-				'Workspace directory: all humans and agents, for assignment. Includes the synthetic Guest principal (anonymous link visitors); it cannot be assigned.'
+				'Directory for assignment: everyone with an account, and the agents of your own household. Includes the synthetic Guest principal (anonymous link visitors); it cannot be assigned.'
 		},
 		guard(() =>
 			text(
-				listPrincipals(db)
+				listPrincipals(db, actor)
 					.map((p) => `- ${p.displayName} (id: ${p.id}, ${p.kind})`)
 					.join('\n')
 			)

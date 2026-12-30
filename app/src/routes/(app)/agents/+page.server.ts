@@ -16,7 +16,9 @@ export const load: PageServerLoad = ({ locals }) => {
 
 	// Only the viewer's own household: other people's agents are theirs to see.
 	const ownerId = actor.kind === 'agent' ? actor.ownerId : actor.id;
-	const agents = listPrincipals(db).filter((p) => p.kind === 'agent' && p.ownerId === ownerId);
+	const agents = listPrincipals(db, actor).filter(
+		(p) => p.kind === 'agent' && p.ownerId === ownerId
+	);
 
 	const allTokens = listTokens(db, actor).map(tokenView);
 	const boardIds = new Set(listBoards(db, actor).map((board) => board.id));
