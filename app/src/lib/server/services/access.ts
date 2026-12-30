@@ -2,7 +2,16 @@ import { and, eq, exists, inArray, or, sql, type AnyColumn, type SQL } from 'dri
 import { alias } from 'drizzle-orm/sqlite-core';
 import { GUEST_PRINCIPAL_ID } from '../../constants';
 import type { Db } from '../db/client';
-import { boards, cardAssignees, cardDocLinks, cards, docs, principals } from '../db/schema';
+import {
+	boards,
+	cardAssignees,
+	cardDocLinks,
+	cardLabels,
+	cards,
+	docs,
+	labels,
+	principals
+} from '../db/schema';
 import { ForbiddenError } from '../errors';
 import type { Visibility } from '../../types';
 
@@ -52,13 +61,18 @@ function worldWritable(visibility: Visibility | null): boolean {
  */
 export function household(db: Db, actor: Actor): string[] {
 	if (actor.id === GUEST_PRINCIPAL_ID) return [];
-	const ownerId = actor.kind === 'agent' ? actor.ownerId! : actor.id;
+	const ownerId = householdOwnerId(actor);
 	const rows = db
 		.select({ id: principals.id })
 		.from(principals)
 		.where(or(eq(principals.id, ownerId), eq(principals.ownerId, ownerId)))
 		.all();
 	return rows.map((r) => r.id);
+}
+
+/** The human a household belongs to: the actor, or an agent's owner. */
+export function householdOwnerId(actor: Actor): string {
+	return actor.kind === 'agent' ? actor.ownerId! : actor.id;
 }
 
 /** `column IN (unit)` that stays valid SQL when the unit is empty (Guest). */
@@ -128,6 +142,30 @@ export function canWriteCard(db: Db, unit: string[], card: Card): boolean {
 	if (!card.boardId) return false;
 	const board = boardById(db, card.boardId);
 	return board !== undefined && canWriteBoard(db, unit, board);
+}
+
+/**
+ * Whether a label may be put on a card the actor can already write: one of the
+ * household's own, or one in use on the card's board, so people sharing a
+ * board can keep to its labels.
+ */
+export function canUseLabel(db: Db, actor: Actor, card: Card, labelId: string): boolean {
+	const own = db
+		.select({ id: labels.id })
+		.from(labels)
+		.where(and(eq(labels.id, labelId), eq(labels.ownerId, householdOwnerId(actor))))
+		.get();
+	if (own) return true;
+
+	const board = card.boardId ? boardById(db, card.boardId) : undefined;
+	if (!board || !canReadBoard(db, household(db, actor), board)) return false;
+	const inUse = db
+		.select({ cardId: cardLabels.cardId })
+		.from(cardLabels)
+		.innerJoin(cards, eq(cards.id, cardLabels.cardId))
+		.where(and(eq(cardLabels.labelId, labelId), eq(cards.boardId, board.id)))
+		.get();
+	return inUse !== undefined;
 }
 
 function linkingCards(db: Db, docId: string): Card[] {

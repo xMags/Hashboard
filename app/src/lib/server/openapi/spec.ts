@@ -533,6 +533,7 @@ export const operations: Operation[] = [
 		path: '/api/v1/cards/{id}/labels/{labelId}',
 		tag: 'labels',
 		summary: 'Attach a label to a card',
+		note: "One of your household's labels, or one already in use on the card's board.",
 		response: 'Ok'
 	},
 	{
@@ -694,7 +695,7 @@ export const operations: Operation[] = [
 		path: '/api/v1/labels',
 		tag: 'labels',
 		summary: 'List labels',
-		note: 'The instance-wide label palette.',
+		note: "Your household's own labels.",
 		response: { array: 'Label' }
 	},
 	{
@@ -702,7 +703,7 @@ export const operations: Operation[] = [
 		path: '/api/v1/labels',
 		tag: 'labels',
 		summary: 'Create a label',
-		note: 'Names are unique across the instance.',
+		note: 'Names are unique within your household.',
 		body: CreateLabel,
 		response: 'Label',
 		success: { status: '201', description: 'The created label' },

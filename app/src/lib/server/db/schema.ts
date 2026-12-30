@@ -278,17 +278,21 @@ export const cards = sqliteTable(
 	]
 );
 
-// Labels are a global, instance-wide palette: card metadata must not depend
+// Labels belong to a household, not to a board: card metadata must not depend
 // on placement, so loose cards and board cards share the same labels.
 export const labels = sqliteTable(
 	'labels',
 	{
 		id: id(),
+		// The human whose household the label belongs to. Nullable only because
+		// SQLite cannot add a NOT NULL reference without rebuilding the table;
+		// services always write it.
+		ownerId: text('owner_id').references(() => principals.id),
 		name: text('name').notNull(),
 		color: text('color').notNull(),
 		createdAt: createdAt()
 	},
-	(t) => [uniqueIndex('labels_name_uq').on(t.name)]
+	(t) => [uniqueIndex('labels_owner_name_uq').on(t.ownerId, t.name)]
 );
 
 export const cardLabels = sqliteTable(

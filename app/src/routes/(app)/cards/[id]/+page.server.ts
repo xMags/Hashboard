@@ -79,9 +79,8 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	const attachments = listCardAttachments(db, actor, card.id).map(attachmentView);
 	const feed = enrichFeed(db, actor, feedRows.slice(0, feedLimit)).map(feedItemView);
 
-	// Anonymous payloads resolve only the principals and labels the page
-	// actually renders; the full instance directory/palette is signed-in
-	// material, not internet material.
+	// Anonymous payloads resolve only the principals the page actually renders;
+	// the full instance directory is signed-in material, not internet material.
 	const principals = viewer
 		? principalDirectory(listPrincipals(db))
 		: principalDirectory(
@@ -94,11 +93,8 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 					...feed.map((f) => f.actorId)
 				])
 			);
-	const cardLabelIds = new Set(cardView.labelIds);
 	const labels = Object.fromEntries(
-		listLabels(db)
-			.filter((l) => viewer !== null || cardLabelIds.has(l.id))
-			.map((l) => [l.id, labelView(l)])
+		listLabels(db, actor, cardView.labelIds).map((l) => [l.id, labelView(l)])
 	);
 
 	return {

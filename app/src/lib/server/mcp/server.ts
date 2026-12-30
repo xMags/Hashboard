@@ -631,10 +631,10 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 
 	server.registerTool(
 		'list_labels',
-		{ description: 'The global label palette (labels apply to any card).' },
+		{ description: "Your household's labels (they apply to any card, on any board)." },
 		guard(() =>
 			text(
-				listLabels(db)
+				listLabels(db, actor)
 					.map((l) => `- ${l.name} (id: ${l.id}, ${l.color})`)
 					.join('\n') || '(no labels)'
 			)
@@ -644,34 +644,34 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 	server.registerTool(
 		'create_label',
 		{
-			description: 'Add a label to the global palette. Names are unique instance-wide.',
+			description: "Add a label to your household's own. Names are unique within the household.",
 			inputSchema: { name: z.string(), color: z.string() }
 		},
-		guard((args) => jsonText(createLabel(db, args)))
+		guard((args) => jsonText(createLabel(db, actor, args)))
 	);
 
 	server.registerTool(
 		'update_label',
 		{
 			description:
-				'Rename or recolor a palette label; the change applies on every card it is attached to.',
+				"Rename or recolor one of your household's labels; the change applies on every card it is attached to.",
 			inputSchema: {
 				labelId: z.string(),
 				name: z.string().optional(),
 				color: z.string().optional()
 			}
 		},
-		guard(({ labelId, ...patch }) => jsonText(updateLabel(db, labelId, patch)))
+		guard(({ labelId, ...patch }) => jsonText(updateLabel(db, actor, labelId, patch)))
 	);
 
 	server.registerTool(
 		'delete_label',
 		{
-			description: 'Delete a palette label, detaching it from every card.',
+			description: "Delete one of your household's labels, detaching it from every card.",
 			inputSchema: { labelId: z.string() }
 		},
 		guard(({ labelId }) => {
-			deleteLabel(db, labelId);
+			deleteLabel(db, actor, labelId);
 			return text('deleted');
 		})
 	);
@@ -679,7 +679,8 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 	server.registerTool(
 		'add_label_to_card',
 		{
-			description: 'Attach a label from the global palette to a card.',
+			description:
+				"Attach a label to a card: one of your household's, or one already in use on the card's board.",
 			inputSchema: { cardId: z.string(), labelId: z.string() }
 		},
 		guard(({ cardId, labelId }) => {
@@ -691,7 +692,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 	server.registerTool(
 		'remove_label_from_card',
 		{
-			description: 'Detach a label from a card (the label itself stays in the palette).',
+			description: 'Detach a label from a card (the label itself is kept).',
 			inputSchema: { cardId: z.string(), labelId: z.string() }
 		},
 		guard(({ cardId, labelId }) => {

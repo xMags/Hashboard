@@ -179,7 +179,13 @@ export const Comment = pinned<CommentRow>()(
 );
 
 export const Label = pinned<LabelRow>()(
-	z.object({ id: z.string(), name: z.string(), color: z.string(), createdAt: isoDate })
+	z.object({
+		id: z.string(),
+		ownerId: z.string().nullable(),
+		name: z.string(),
+		color: z.string(),
+		createdAt: isoDate
+	})
 );
 
 export const Attachment = pinned<AttachmentRow>()(

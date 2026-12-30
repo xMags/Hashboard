@@ -9,6 +9,7 @@ import type { Visibility } from '../../types';
 import {
 	canAdministerCard,
 	canReadCard,
+	canUseLabel,
 	canWriteCard,
 	cardListedWhere,
 	household,
@@ -471,6 +472,7 @@ export function listAssignees(db: Db, actor: Actor, cardId: string): string[] {
 
 export function addLabelToCard(db: Db, actor: Actor, cardId: string, labelId: string): void {
 	const card = getCardForWrite(db, actor, cardId);
+	if (!canUseLabel(db, actor, card, labelId)) throw new NotFoundError('label');
 	db.transaction((tx) => {
 		const inserted = tx
 			.insert(cardLabels)

@@ -21,7 +21,7 @@ export const load: PageServerLoad = ({ locals }) => {
 
 	return {
 		crumbs: [{ label: 'Settings' }] satisfies Crumb[],
-		labels: labelsWithUsage(),
+		labels: labelsWithUsage(actor),
 		tokens: listTokens(db, actor)
 			.filter((token) => token.principalId === actor.id)
 			.map(tokenView),
@@ -33,10 +33,11 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 /**
- * Labels, most used first. The counts include cards the viewer can't see: they
- * answer "is this in use before I delete it", and give away a number only.
+ * The viewer's own labels, most used first. The counts include cards the viewer
+ * can't see (someone else's card on a shared board): they answer "is this in use
+ * before I delete it", and give away a number only.
  */
-function labelsWithUsage() {
+function labelsWithUsage(actor: Actor) {
 	const usage = new Map(
 		db
 			.select({ labelId: cardLabels.labelId, count: sql<number>`count(*)` })
@@ -45,7 +46,7 @@ function labelsWithUsage() {
 			.all()
 			.map((row) => [row.labelId, row.count])
 	);
-	return listLabels(db)
+	return listLabels(db, actor)
 		.map((label) => ({ ...labelView(label), usageCount: usage.get(label.id) ?? 0 }))
 		.sort((a, b) => b.usageCount - a.usageCount || a.name.localeCompare(b.name));
 }

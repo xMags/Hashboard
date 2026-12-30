@@ -48,11 +48,9 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 		: principalDirectory(
 				listPrincipalsById(db, [board.createdBy, ...memberIds, ...views.map((c) => c.createdBy)])
 			);
-	const usedLabelIds = new Set(views.flatMap((c) => c.labelIds));
+	const usedLabelIds = views.flatMap((c) => c.labelIds);
 	const labels = Object.fromEntries(
-		listLabels(db)
-			.filter((l) => viewer !== null || usedLabelIds.has(l.id))
-			.map((l) => [l.id, labelView(l)])
+		listLabels(db, actor, usedLabelIds).map((l) => [l.id, labelView(l)])
 	);
 
 	return {

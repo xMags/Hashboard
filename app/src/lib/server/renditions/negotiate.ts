@@ -94,7 +94,7 @@ export function renderRendition(
 			// Must stay identical to the GET /api/v1/cards/:id composite.
 			return json({ card, doc, assignees: assigneeIds, labelIds, linkedDocs, attachments });
 		}
-		const labels = listLabels(db).filter((l) => labelIds.includes(l.id));
+		const labels = listLabels(db, actor, labelIds).filter((l) => labelIds.includes(l.id));
 		const assignees = assigneeIds.map((id) => getPrincipal(db, id));
 		const principals = listPrincipals(db);
 		const comments = listCardComments(db, actor, card.id).map((comment) => ({

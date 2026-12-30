@@ -150,7 +150,7 @@ describe('homeActivity', () => {
 		const { db, alice, garden, activity } = setupActivity();
 		wait(120);
 		const column = createColumn(db, alice, { boardId: garden.id, name: 'To do' });
-		const label = createLabel(db, { name: 'Audio', color: 'green' });
+		const label = createLabel(db, alice, { name: 'Audio', color: 'green' });
 		for (let n = 0; n < 40; n++) {
 			const card = createCard(db, alice, { title: `Card ${n}`, columnId: column.id });
 			addLabelToCard(db, alice, card.id, label.id);
